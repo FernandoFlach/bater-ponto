@@ -1,0 +1,78 @@
+name: Build
+
+# Todo push na main compila o APK de release assinado. Mudança só de documentação não compila.
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**.md"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      # A chave precisa ser sempre a mesma, senão o Android recusa instalar por cima.
+      # Sem os Secrets o build para aqui, em vez de sair assinado com outra chave.
+      - name: Chave de assinatura
+        env:
+          KEYSTORE_B64: ${{ secrets.BATER_PONTO_KEYSTORE_B64 }}
+          KEYSTORE_SENHA: ${{ secrets.BATER_PONTO_KEYSTORE_SENHA }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$KEYSTORE_SENHA" ]; then
+            echo "::error::Faltam os Secrets BATER_PONTO_KEYSTORE_B64 e BATER_PONTO_KEYSTORE_SENHA."
+            exit 1
+          fi
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/bater-ponto.keystore"
+          echo "BATER_PONTO_KEYSTORE=$RUNNER_TEMP/bater-ponto.keystore" >> "$GITHUB_ENV"
+          echo "BATER_PONTO_KEYSTORE_SENHA=$KEYSTORE_SENHA" >> "$GITHUB_ENV"
+
+      - name: Compilar e testar
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleRelease :app:test --no-daemon
+
+      - name: Versão
+        id: versao
+        run: |
+          code=$(grep -oP 'versionCode\s*=\s*\K\d+' app/build.gradle.kts)
+          name=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts)
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          cp app/build/outputs/apk/release/app-release.apk "bater-ponto-$name.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bater-ponto-${{ steps.versao.outputs.name }}
+          path: bater-ponto-${{ steps.versao.outputs.name }}.apk
+          retention-days: 14
+
+      # Subir o versionCode é o que publica. Push sem mudar a versão só compila.
+      - name: Publicar release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v${{ steps.versao.outputs.code }}"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            echo "Release $tag já existe, nada a publicar."
+          else
+            git log -1 --format=%B | grep -v -e '^Co-Authored-By:' -e '^Claude-Session:' > notas.txt
+            gh release create "$tag" "bater-ponto-${{ steps.versao.outputs.name }}.apk" \
+              --title "${{ steps.versao.outputs.name }}" \
+              --notes-file notas.txt
+          fi
