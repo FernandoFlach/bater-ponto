@@ -21,9 +21,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -48,6 +51,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.graphics.drawable.toBitmap
@@ -55,6 +59,8 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import br.fernando.baterponto.dados.Atualizador
 import br.fernando.baterponto.dados.Texto
 import br.fernando.baterponto.lembrete.Apps
+import br.fernando.baterponto.ui.theme.Cores
+import br.fernando.baterponto.ui.theme.Fontes
 import java.time.DayOfWeek
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -232,47 +238,58 @@ fun EscolherApp(titulo: String, aoEscolher: (Apps.AppInstalado) -> Unit, aoFecha
     }
 }
 
+/** Rodapé da capa: versão instalada e o botão de atualizar pelo GitHub. */
 @Composable
-fun SecaoAtualizar() {
+fun RodapeAtualizar() {
     val context = LocalContext.current
     val escopo = rememberCoroutineScope()
     val instalada = remember { Atualizador.versaoInstalada(context) }
     var status by remember { mutableStateOf("") }
     var trabalhando by remember { mutableStateOf(false) }
 
-    Secao("Versão ${Atualizador.nomeInstalado(context)}") {
-        if (status.isNotEmpty()) {
-            Text(status, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
-        }
-        Button(
-            enabled = !trabalhando,
-            modifier = Modifier.padding(top = 8.dp),
-            onClick = {
-                if (!Atualizador.podeInstalar(context)) {
-                    status = "Libere \"instalar apps desconhecidos\" para o Bater ponto e toque de novo."
-                    runCatching { context.startActivity(Atualizador.telaDePermitirInstalar(context)) }
-                    return@Button
-                }
-                trabalhando = true
-                status = "Procurando versão nova..."
-                escopo.launch {
-                    try {
-                        val ultima = withContext(Dispatchers.IO) { Atualizador.ultimaVersao() }
-                        if (ultima.codigo <= instalada) {
-                            status = "Você já está na última versão."
-                        } else {
-                            status = "Baixando a versão ${ultima.nome}..."
-                            val arquivo = withContext(Dispatchers.IO) { Atualizador.baixar(context, ultima) }
-                            status = "Versão ${ultima.nome} baixada. Confirme a instalação."
-                            Atualizador.instalar(context, arquivo)
-                        }
-                    } catch (e: Exception) {
-                        status = "Não deu para atualizar: ${e.message ?: "erro de conexão"}"
-                    } finally {
-                        trabalhando = false
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "Versão ${Atualizador.nomeInstalado(context)}",
+                fontFamily = Fontes.Mono,
+                fontSize = 12.sp,
+                color = Cores.Apagado,
+                modifier = Modifier.weight(1f),
+            )
+            OutlinedButton(
+                enabled = !trabalhando,
+                shape = CircleShape,
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = Cores.Tinta),
+                onClick = {
+                    if (!Atualizador.podeInstalar(context)) {
+                        status = "Libere \"instalar apps desconhecidos\" para o Bater ponto e toque de novo."
+                        runCatching { context.startActivity(Atualizador.telaDePermitirInstalar(context)) }
+                        return@OutlinedButton
                     }
-                }
-            },
-        ) { Text("Atualizar") }
+                    trabalhando = true
+                    status = "Procurando versão nova..."
+                    escopo.launch {
+                        try {
+                            val ultima = withContext(Dispatchers.IO) { Atualizador.ultimaVersao() }
+                            if (ultima.codigo <= instalada) {
+                                status = "Você já está na última versão."
+                            } else {
+                                status = "Baixando a versão ${ultima.nome}..."
+                                val arquivo = withContext(Dispatchers.IO) { Atualizador.baixar(context, ultima) }
+                                status = "Versão ${ultima.nome} baixada. Confirme a instalação."
+                                Atualizador.instalar(context, arquivo)
+                            }
+                        } catch (e: Exception) {
+                            status = "Não deu para atualizar: ${e.message ?: "erro de conexão"}"
+                        } finally {
+                            trabalhando = false
+                        }
+                    }
+                },
+            ) { Text("Atualizar") }
+        }
+        if (status.isNotEmpty()) {
+            Text(status, style = MaterialTheme.typography.bodySmall, color = Cores.TintaFraca, modifier = Modifier.padding(top = 6.dp))
+        }
     }
 }
