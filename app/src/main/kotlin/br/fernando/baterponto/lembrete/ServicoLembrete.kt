@@ -31,11 +31,10 @@ import android.view.WindowManager
 import android.widget.TextView
 import br.fernando.baterponto.R
 import br.fernando.baterponto.dados.Preferencias
-import kotlin.math.min
 
 /**
- * Fica rodando em primeiro plano enquanto o ponto está pendente. Mostra o quadrado
- * amarelo por cima de tudo, vibra a cada 5 segundos e some só depois de você ficar
+ * Fica rodando em primeiro plano enquanto o ponto está pendente. Deixa a tela
+ * inteira amarela por cima de tudo, vibra a cada 5 segundos e some só depois de você ficar
  * [SEGUNDOS_NO_PONTO] segundos seguidos dentro do app de ponto.
  */
 class ServicoLembrete : Service() {
@@ -113,17 +112,15 @@ class ServicoLembrete : Service() {
 
     private fun mostrarQuadrado() {
         if (quadrado != null || !Settings.canDrawOverlays(this)) return
-        val tela = resources.displayMetrics
-        val lado = (min(tela.widthPixels, tela.heightPixels) * 0.85f).toInt()
+        // Tela inteira amarela: o único jeito de usar o celular é abrir o app de ponto.
         val params = WindowManager.LayoutParams(
-            lado,
-            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            // Sem foco e sem prender o toque: o resto do celular continua usável.
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
-            PixelFormat.TRANSLUCENT,
-        ).apply { gravity = Gravity.CENTER }
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.OPAQUE,
+        )
 
         val view = QuadradoAmarelo.criar(
             this,

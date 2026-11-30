@@ -3,10 +3,7 @@ package br.fernando.baterponto.lembrete
 import android.app.Activity
 import android.app.KeyguardManager
 import android.os.Bundle
-import android.view.Gravity
-import android.widget.FrameLayout
 import br.fernando.baterponto.dados.Preferencias
-import kotlin.math.min
 
 /**
  * Aparece pela notificação de tela cheia: acende a tela e mostra o amarelo mesmo
@@ -19,9 +16,7 @@ class TelaAmarelaActivity : Activity() {
         setShowWhenLocked(true)
         setTurnScreenOn(true)
 
-        val tela = resources.displayMetrics
-        val lado = (min(tela.widthPixels, tela.heightPixels) * 0.85f).toInt()
-        val quadrado = QuadradoAmarelo.criar(
+        val amarela = QuadradoAmarelo.criar(
             this,
             aoAbrir = { desbloquearEAbrir() },
             aoConfirmarSemApp = {
@@ -30,10 +25,7 @@ class TelaAmarelaActivity : Activity() {
                 finish()
             },
         )
-        setContentView(FrameLayout(this).apply {
-            setBackgroundColor(0xFF000000.toInt())
-            addView(quadrado, FrameLayout.LayoutParams(lado, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
-        })
+        setContentView(amarela)
     }
 
     override fun onResume() {

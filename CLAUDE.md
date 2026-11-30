@@ -25,7 +25,7 @@
 - 4 horários e dias da semana, salvos em SharedPreferences (`dados/Preferencias.kt`).
 - `alarme/`: AlarmManager exato, um alarme por horário; reagenda ao disparar e no boot.
 - `lembrete/ServicoLembrete.kt`: serviço em primeiro plano enquanto o ponto está pendente.
-  Mostra o quadrado amarelo (overlay), vibra a cada 5 s como alarme, sem som. Some só depois de
+  Deixa a tela inteira amarela (overlay), vibra a cada 5 s como alarme, sem som. Some só depois de
   15 s seguidos dentro do app de ponto (Sólides), detectado pelo acesso ao uso.
   Dentro do Sólides mostra uma faixa no alto com a contagem "Pode sair em N s".
 - `lembrete/TelaAmarelaActivity.kt`: aberta pela notificação de tela cheia, acende a tela

@@ -12,7 +12,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import br.fernando.baterponto.dados.Preferencias
 
-/** O quadrado amarelo, igual no overlay e na tela de bloqueio. Feito com View comum. */
+/** A tela amarela, igual no overlay e na tela de bloqueio. Feita com View comum. */
 object QuadradoAmarelo {
     const val AMARELO = 0xFFFFD600.toInt()
 
@@ -28,17 +28,13 @@ object QuadradoAmarelo {
         return LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setPadding(dp(24), dp(32), dp(24), dp(32))
-            background = GradientDrawable().apply {
-                setColor(AMARELO)
-                cornerRadius = dp(16).toFloat()
-                setStroke(dp(4), Color.BLACK)
-            }
+            setPadding(dp(32), dp(32), dp(32), dp(32))
+            setBackgroundColor(AMARELO)
 
             addView(TextView(context).apply {
                 text = "BATER O PONTO"
                 setTextColor(Color.BLACK)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 34f)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 40f)
                 typeface = Typeface.DEFAULT_BOLD
                 gravity = Gravity.CENTER
             })
