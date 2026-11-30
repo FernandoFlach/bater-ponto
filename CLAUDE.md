@@ -22,7 +22,11 @@
 
 ## Como o app funciona
 
-- Capa com dois caminhos: Ponto e Lembretes (`ui/`). Navegação simples por estado em `MainActivity`.
+- Visual: sempre escuro, IBM Plex (fontes em `res/font`), amarelo #FFD600 de destaque, mesma linha
+  do app alemao (`ui/theme/Tema.kt`). Ícone: post-it amarelo com check (`drawable/ic_postit_*`).
+- Capa (`ui/TelaCapa.kt`): relógio de 24 h com meio-dia no alto (`ui/Relogio.kt`), avisos do dia
+  como bolinhas (amarelo ponto, verde-água lembrete), próximo aviso no centro, "Ordem do dia"
+  (`dados/Dia.kt`) e botões Ponto e Lembretes. Navegação simples por estado em `MainActivity`.
 - Ponto: 4 horários e dias da semana, salvos em SharedPreferences (`dados/Preferencias.kt`).
 - Lembretes (`dados/Lembrete.kt`, JSON no SharedPreferences): texto, horário, dias da semana
   ou data única, vibrar, som, acender a tela ou só aparecer ao ligar a tela, e como fecha

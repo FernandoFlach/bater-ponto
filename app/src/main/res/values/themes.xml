@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.BaterPonto" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- O app é sempre escuro. Isso evita o flash branco antes do Compose subir. -->
+    <style name="Theme.BaterPonto" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#0B0E12</item>
+        <item name="android:statusBarColor">#0B0E12</item>
+        <item name="android:navigationBarColor">#0B0E12</item>
+    </style>
 </resources>
