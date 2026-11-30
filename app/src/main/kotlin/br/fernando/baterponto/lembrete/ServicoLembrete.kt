@@ -9,26 +9,32 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.graphics.Color
 import android.graphics.PixelFormat
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.media.AudioAttributes
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.VibrationAttributes
 import android.os.PowerManager
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.provider.Settings
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
+import android.widget.TextView
 import br.fernando.baterponto.R
 import br.fernando.baterponto.dados.Preferencias
-import kotlin.math.min
 
 /**
- * Fica rodando em primeiro plano enquanto o ponto está pendente. Mostra o quadrado
- * amarelo por cima de tudo, vibra a cada 5 segundos e some só depois de você ficar
+ * Fica rodando em primeiro plano enquanto o ponto está pendente. Deixa a tela
+ * inteira amarela por cima de tudo, vibra a cada 5 segundos e some só depois de você ficar
  * [SEGUNDOS_NO_PONTO] segundos seguidos dentro do app de ponto.
  */
 class ServicoLembrete : Service() {
@@ -41,6 +47,7 @@ class ServicoLembrete : Service() {
     private var naFrente: AppNaFrente? = null
 
     private var quadrado: View? = null
+    private var contador: TextView? = null
     private var segundosNoPonto = 0
     private var segundosAmarelo = 0
 
@@ -85,10 +92,16 @@ class ServicoLembrete : Service() {
             esconderQuadrado()
             if (segundosNoPonto >= SEGUNDOS_NO_PONTO) {
                 prefs.pendente = false
-                encerrar()
+                mostrarContador("Pronto, pode sair")
+                // Deixa o "pode sair" na tela um instante antes de sumir tudo.
+                laco.removeCallbacks(passo)
+                laco.postDelayed({ encerrar() }, 2000)
+                return
             }
+            mostrarContador("Pode sair em ${SEGUNDOS_NO_PONTO - segundosNoPonto} s")
         } else {
             segundosNoPonto = 0
+            esconderContador()
             mostrarQuadrado()
             if (segundosAmarelo % INTERVALO_VIBRACAO == 0) vibrar()
             segundosAmarelo++
@@ -99,17 +112,15 @@ class ServicoLembrete : Service() {
 
     private fun mostrarQuadrado() {
         if (quadrado != null || !Settings.canDrawOverlays(this)) return
-        val tela = resources.displayMetrics
-        val lado = (min(tela.widthPixels, tela.heightPixels) * 0.85f).toInt()
+        // Tela inteira amarela: o único jeito de usar o celular é abrir o app de ponto.
         val params = WindowManager.LayoutParams(
-            lado,
-            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            // Sem foco e sem prender o toque: o resto do celular continua usável.
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
-            PixelFormat.TRANSLUCENT,
-        ).apply { gravity = Gravity.CENTER }
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.OPAQUE,
+        )
 
         val view = QuadradoAmarelo.criar(
             this,
@@ -120,6 +131,47 @@ class ServicoLembrete : Service() {
             },
         )
         runCatching { janelas.addView(view, params) }.onSuccess { quadrado = view }
+    }
+
+    /** Faixa pequena no alto da tela, por cima do app de ponto, sem pegar toque. */
+    private fun mostrarContador(texto: String) {
+        contador?.let {
+            it.text = texto
+            return
+        }
+        if (!Settings.canDrawOverlays(this)) return
+        fun dp(valor: Int) = TypedValue.applyDimension(
+            TypedValue.COMPLEX_UNIT_DIP, valor.toFloat(), resources.displayMetrics,
+        ).toInt()
+        val view = TextView(this).apply {
+            text = texto
+            setTextColor(Color.BLACK)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
+            typeface = Typeface.DEFAULT_BOLD
+            setPadding(dp(20), dp(10), dp(20), dp(10))
+            background = GradientDrawable().apply {
+                setColor(QuadradoAmarelo.AMARELO)
+                cornerRadius = dp(24).toFloat()
+                setStroke(dp(2), Color.BLACK)
+            }
+        }
+        val params = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
+            PixelFormat.TRANSLUCENT,
+        ).apply {
+            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            y = dp(48)
+        }
+        runCatching { janelas.addView(view, params) }.onSuccess { contador = view }
+    }
+
+    private fun esconderContador() {
+        contador?.let { runCatching { janelas.removeView(it) } }
+        contador = null
     }
 
     private fun esconderQuadrado() {
@@ -134,7 +186,17 @@ class ServicoLembrete : Service() {
             @Suppress("DEPRECATION")
             getSystemService(Vibrator::class.java)
         }
-        vibrador.vibrate(VibrationEffect.createOneShot(400, VibrationEffect.DEFAULT_AMPLITUDE))
+        val efeito = VibrationEffect.createOneShot(600, VibrationEffect.DEFAULT_AMPLITUDE)
+        // Como alarme: o Android ignora vibração comum de app que não está na frente.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            vibrador.vibrate(efeito, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM))
+        } else {
+            @Suppress("DEPRECATION")
+            vibrador.vibrate(
+                efeito,
+                AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build(),
+            )
+        }
     }
 
     private fun entrarEmPrimeiroPlano() {
@@ -166,6 +228,7 @@ class ServicoLembrete : Service() {
     private fun encerrar() {
         laco.removeCallbacks(passo)
         esconderQuadrado()
+        esconderContador()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
@@ -173,6 +236,7 @@ class ServicoLembrete : Service() {
     override fun onDestroy() {
         laco.removeCallbacks(passo)
         esconderQuadrado()
+        esconderContador()
         super.onDestroy()
     }
 
