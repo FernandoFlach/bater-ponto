@@ -5,21 +5,43 @@ import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import br.fernando.baterponto.dados.Preferencias
+import android.net.Uri
 
-/** Abrir o app de ponto e saber se ele está na frente. */
-object AppDoPonto {
+/** Apps instalados: listar, abrir e achar o navegador. */
+object Apps {
 
     data class AppInstalado(val nome: String, val pacote: String)
 
-    fun abrir(context: Context): Boolean {
-        val pacote = Preferencias(context).pacoteDoPonto ?: return false
+    private const val CHROME = "com.android.chrome"
+
+    fun abrir(context: Context, pacote: String): Boolean {
         val intent = context.packageManager.getLaunchIntentForPackage(pacote) ?: return false
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return runCatching { context.startActivity(intent) }.isSuccess
     }
 
-    /** Apps que aparecem na gaveta, para escolher o Sólides. */
+    fun abrirLink(context: Context, link: String, pacote: String?): Boolean {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(link)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (pacote != null) intent.setPackage(pacote)
+        return runCatching { context.startActivity(intent) }.isSuccess ||
+            runCatching { context.startActivity(intent.setPackage(null)) }.isSuccess
+    }
+
+    /** Chrome, se tiver; senão o navegador padrão. */
+    fun navegador(context: Context): String? {
+        val pm = context.packageManager
+        if (pm.getLaunchIntentForPackage(CHROME) != null) return CHROME
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com"))
+        return pm.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)
+            ?.activityInfo?.packageName?.takeIf { it != "android" }
+    }
+
+    fun nomeDoApp(context: Context, pacote: String): String? = runCatching {
+        val pm = context.packageManager
+        pm.getApplicationInfo(pacote, 0).loadLabel(pm).toString()
+    }.getOrNull()
+
+    /** Apps que aparecem na gaveta. */
     fun instalados(context: Context): List<AppInstalado> {
         val pm = context.packageManager
         val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
@@ -34,6 +56,12 @@ object AppDoPonto {
     fun sugerirSolides(context: Context): AppInstalado? = instalados(context).firstOrNull {
         val nome = it.nome.lowercase()
         "sólides" in nome || "solides" in nome || "solides" in it.pacote.lowercase()
+    }
+
+    /** Link digitado sem "https://" também vale. */
+    fun normalizarLink(link: String): String {
+        val limpo = link.trim()
+        return if (Regex("^[a-zA-Z][a-zA-Z0-9+.-]*://").containsMatchIn(limpo)) limpo else "https://$limpo"
     }
 }
 

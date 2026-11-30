@@ -1,5 +1,6 @@
 package br.fernando.baterponto.lembrete
 
+import android.app.AppOpsManager
 import android.app.KeyguardManager
 import android.app.Notification
 import android.app.NotificationChannel
@@ -14,12 +15,15 @@ import android.graphics.PixelFormat
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.media.AudioAttributes
+import android.media.MediaPlayer
+import android.media.RingtoneManager
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
-import android.os.VibrationAttributes
 import android.os.PowerManager
+import android.os.Process
+import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -33,9 +37,10 @@ import br.fernando.baterponto.R
 import br.fernando.baterponto.dados.Preferencias
 
 /**
- * Fica rodando em primeiro plano enquanto o ponto está pendente. Deixa a tela
- * inteira amarela por cima de tudo, vibra a cada 5 segundos e some só depois de você ficar
- * [SEGUNDOS_NO_PONTO] segundos seguidos dentro do app de ponto.
+ * Fica rodando em primeiro plano enquanto houver aviso na fila (ponto ou lembrete).
+ * Mostra um aviso por vez, na ordem em que dispararam: tela inteira amarela por cima
+ * de tudo, vibração a cada 5 segundos e som, conforme o aviso. Sai digitando o texto
+ * ou ficando [SEGUNDOS_NO_APP] segundos seguidos dentro do app ou link do aviso.
  */
 class ServicoLembrete : Service() {
 
@@ -43,12 +48,15 @@ class ServicoLembrete : Service() {
     private val janelas by lazy { getSystemService(WindowManager::class.java) }
     private val energia by lazy { getSystemService(PowerManager::class.java) }
     private val bloqueio by lazy { getSystemService(KeyguardManager::class.java) }
+    private val notificacoes by lazy { getSystemService(NotificationManager::class.java) }
     private val laco = Handler(Looper.getMainLooper())
     private var naFrente: AppNaFrente? = null
 
-    private var quadrado: View? = null
-    private var contador: TextView? = null
-    private var segundosNoPonto = 0
+    private var aviso: Aviso? = null
+    private var amarela: View? = null
+    private var faixa: TextView? = null
+    private var tocador: MediaPlayer? = null
+    private var segundosNoApp = 0
     private var segundosAmarelo = 0
 
     private val passo = object : Runnable {
@@ -62,80 +70,119 @@ class ServicoLembrete : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         entrarEmPrimeiroPlano()
-        if (!prefs.pendente) {
+        if (prefs.fila().isEmpty()) {
             encerrar()
             return START_NOT_STICKY
         }
         if (naFrente == null && temAcessoAoUso(this)) naFrente = AppNaFrente(this)
 
-        val disparoNovo = intent?.getBooleanExtra(EXTRA_DISPARO_NOVO, false) ?: false
-        if (disparoNovo && telaLiberada()) AppDoPonto.abrir(this)
-
+        // Aviso que acabou de disparar e é o da vez: com a tela liberada, já abre o app.
+        val disparou = intent?.getStringExtra(EXTRA_DISPAROU)
+        if (disparou != null && disparou == prefs.fila().firstOrNull() && telaLiberada()) {
+            Aviso.de(this, disparou)?.takeIf { it.fechaPorApp }?.abrir(this)
+        }
+        // Força remontar a tela, porque o aviso pode ter mudado (texto digitado, edição).
+        aviso = null
         laco.removeCallbacks(passo)
         laco.post(passo)
-        // Se o Android matar o serviço, ele volta sozinho e lê o "pendente" salvo.
+        // Se o Android matar o serviço, ele volta sozinho e lê a fila salva.
         return START_STICKY
     }
 
     private fun tique() {
-        if (!prefs.pendente) {
+        val chave = prefs.fila().firstOrNull()
+        if (chave == null) {
             encerrar()
             return
         }
-        val pacotePonto = prefs.pacoteDoPonto
-        val noPonto = pacotePonto != null && telaLiberada() &&
-            naFrente?.pacote() == pacotePonto
-
-        if (noPonto) {
-            segundosNoPonto++
-            segundosAmarelo = 0
-            esconderQuadrado()
-            if (segundosNoPonto >= SEGUNDOS_NO_PONTO) {
-                prefs.pendente = false
-                mostrarContador("Pronto, pode sair")
-                // Deixa o "pode sair" na tela um instante antes de sumir tudo.
-                laco.removeCallbacks(passo)
-                laco.postDelayed({ encerrar() }, 2000)
+        if (chave != aviso?.chave) {
+            val novo = Aviso.de(this, chave)
+            if (novo == null) {
+                prefs.sairDaFila(chave)
                 return
             }
-            mostrarContador("Pode sair em ${SEGUNDOS_NO_PONTO - segundosNoPonto} s")
+            trocarAviso(novo)
+        }
+        val atual = aviso ?: return
+
+        val noApp = atual.fechaPorApp && telaLiberada() && naFrente?.pacote() == atual.pacoteAlvo
+        if (noApp) {
+            segundosNoApp++
+            segundosAmarelo = 0
+            esconderAmarela()
+            pararSom()
+            if (segundosNoApp >= SEGUNDOS_NO_APP) {
+                prefs.sairDaFila(atual.chave)
+                mostrarFaixa("Pronto, pode sair")
+                // Deixa o "pode sair" na tela um instante antes de seguir.
+                laco.removeCallbacks(passo)
+                laco.postDelayed(passo, 2000)
+                return
+            }
+            mostrarFaixa(textoDaFaixa(atual))
         } else {
-            segundosNoPonto = 0
-            esconderContador()
-            mostrarQuadrado()
-            if (segundosAmarelo % INTERVALO_VIBRACAO == 0) vibrar()
+            segundosNoApp = 0
+            esconderFaixa()
+            mostrarAmarela(atual)
+            if (atual.som) tocarSom()
+            if (atual.vibrar && segundosAmarelo % INTERVALO_VIBRACAO == 0) vibrar()
             segundosAmarelo++
         }
     }
 
+    private fun textoDaFaixa(aviso: Aviso): String {
+        val falta = "Pode sair em ${SEGUNDOS_NO_APP - segundosNoApp} s"
+        return if (aviso.chave == CHAVE_PONTO) falta else "${aviso.titulo}\n$falta"
+    }
+
+    private fun trocarAviso(novo: Aviso) {
+        aviso = novo
+        segundosNoApp = 0
+        segundosAmarelo = 0
+        esconderAmarela()
+        esconderFaixa()
+        pararSom()
+        notificarTelaCheia(novo)
+    }
+
+    /** Resolvido pelo texto digitado (ou "Já bati"): sai da fila e segue para o próximo. */
+    private fun resolver(chave: String) {
+        prefs.sairDaFila(chave)
+        aviso = null
+        tique()
+    }
+
     private fun telaLiberada() = energia.isInteractive && !bloqueio.isKeyguardLocked
 
-    private fun mostrarQuadrado() {
-        if (quadrado != null || !Settings.canDrawOverlays(this)) return
-        // Tela inteira amarela: o único jeito de usar o celular é abrir o app de ponto.
+    private fun mostrarAmarela(aviso: Aviso) {
+        if (amarela != null || !Settings.canDrawOverlays(this)) return
+        // Com texto para digitar a janela precisa de foco, senão o teclado não abre.
+        var bandeiras = WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+        if (aviso.textoParaDigitar == null) bandeiras = bandeiras or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            bandeiras,
             PixelFormat.OPAQUE,
-        )
+        ).apply { softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE }
 
-        val view = QuadradoAmarelo.criar(
-            this,
-            aoAbrir = { AppDoPonto.abrir(this) },
-            aoConfirmarSemApp = {
-                prefs.pendente = false
-                encerrar()
-            },
+        val view = TelaAmarela.criar(
+            this, aviso,
+            aoAbrir = { aviso.abrir(this) },
+            aoResolver = { resolver(aviso.chave) },
         )
-        runCatching { janelas.addView(view, params) }.onSuccess { quadrado = view }
+        runCatching { janelas.addView(view, params) }.onSuccess { amarela = view }
     }
 
-    /** Faixa pequena no alto da tela, por cima do app de ponto, sem pegar toque. */
-    private fun mostrarContador(texto: String) {
-        contador?.let {
+    private fun esconderAmarela() {
+        amarela?.let { runCatching { janelas.removeView(it) } }
+        amarela = null
+    }
+
+    /** Faixa no alto da tela, por cima do app, sem pegar toque. */
+    private fun mostrarFaixa(texto: String) {
+        faixa?.let {
             it.text = texto
             return
         }
@@ -148,9 +195,10 @@ class ServicoLembrete : Service() {
             setTextColor(Color.BLACK)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
             typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
             setPadding(dp(20), dp(10), dp(20), dp(10))
             background = GradientDrawable().apply {
-                setColor(QuadradoAmarelo.AMARELO)
+                setColor(TelaAmarela.AMARELO)
                 cornerRadius = dp(24).toFloat()
                 setStroke(dp(2), Color.BLACK)
             }
@@ -166,17 +214,39 @@ class ServicoLembrete : Service() {
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
             y = dp(48)
         }
-        runCatching { janelas.addView(view, params) }.onSuccess { contador = view }
+        runCatching { janelas.addView(view, params) }.onSuccess { faixa = view }
     }
 
-    private fun esconderContador() {
-        contador?.let { runCatching { janelas.removeView(it) } }
-        contador = null
+    private fun esconderFaixa() {
+        faixa?.let { runCatching { janelas.removeView(it) } }
+        faixa = null
     }
 
-    private fun esconderQuadrado() {
-        quadrado?.let { runCatching { janelas.removeView(it) } }
-        quadrado = null
+    /** Som de alarme do celular, em repetição. Toca mesmo no silencioso. */
+    private fun tocarSom() {
+        if (tocador != null) return
+        val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+            ?: return
+        tocador = runCatching {
+            MediaPlayer().apply {
+                setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_ALARM)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build(),
+                )
+                setDataSource(this@ServicoLembrete, uri)
+                isLooping = true
+                prepare()
+                start()
+            }
+        }.getOrNull()
+    }
+
+    private fun pararSom() {
+        tocador?.let { runCatching { it.stop() }; it.release() }
+        tocador = null
     }
 
     private fun vibrar() {
@@ -199,77 +269,108 @@ class ServicoLembrete : Service() {
         }
     }
 
-    private fun entrarEmPrimeiroPlano() {
-        criarCanal(this)
-        val abrirAmarela = PendingIntent.getActivity(
-            this, 0,
-            Intent(this, TelaAmarelaActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-        // O fullScreenIntent é o que acende a tela e mostra o amarelo por cima do bloqueio.
-        val notificacao = Notification.Builder(this, CANAL)
+    private fun intentDaTelaAmarela() = PendingIntent.getActivity(
+        this, 0,
+        Intent(this, TelaAmarelaActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
+
+    /**
+     * Para avisos que acendem a tela: uma notificação com fullScreenIntent, que acende
+     * a tela e mostra o amarelo por cima do bloqueio. Cancela e posta de novo a cada
+     * aviso, porque só a notificação nova dispara a tela cheia.
+     */
+    private fun notificarTelaCheia(aviso: Aviso) {
+        notificacoes.cancel(ID_TELA_CHEIA)
+        if (!aviso.acender) return
+        val notificacao = Notification.Builder(this, CANAL_AVISO)
             .setSmallIcon(R.drawable.ic_notificacao)
-            .setContentTitle("Bater o ponto")
-            .setContentText("Abra o app de ponto para liberar o celular.")
+            .setContentTitle(aviso.titulo)
+            .setContentText("Toque para abrir.")
             .setCategory(Notification.CATEGORY_ALARM)
             .setOngoing(true)
-            .setContentIntent(abrirAmarela)
-            .setFullScreenIntent(abrirAmarela, true)
+            .setContentIntent(intentDaTelaAmarela())
+            .setFullScreenIntent(intentDaTelaAmarela(), true)
+            .build()
+        notificacoes.notify(ID_TELA_CHEIA, notificacao)
+    }
+
+    private fun entrarEmPrimeiroPlano() {
+        criarCanais(this)
+        val notificacao = Notification.Builder(this, CANAL_SERVICO)
+            .setSmallIcon(R.drawable.ic_notificacao)
+            .setContentTitle("Aviso pendente")
+            .setContentText("Resolva o aviso amarelo para liberar o celular.")
+            .setOngoing(true)
+            .setContentIntent(intentDaTelaAmarela())
             .build()
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            startForeground(ID_NOTIFICACAO, notificacao, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+            startForeground(ID_SERVICO, notificacao, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
         } else {
-            startForeground(ID_NOTIFICACAO, notificacao)
+            startForeground(ID_SERVICO, notificacao)
         }
     }
 
-    private fun encerrar() {
+    private fun limpar() {
         laco.removeCallbacks(passo)
-        esconderQuadrado()
-        esconderContador()
+        esconderAmarela()
+        esconderFaixa()
+        pararSom()
+        notificacoes.cancel(ID_TELA_CHEIA)
+        aviso = null
+    }
+
+    private fun encerrar() {
+        limpar()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
 
     override fun onDestroy() {
-        laco.removeCallbacks(passo)
-        esconderQuadrado()
-        esconderContador()
+        limpar()
         super.onDestroy()
     }
 
     companion object {
-        const val SEGUNDOS_NO_PONTO = 15
+        const val CHAVE_PONTO = "ponto"
+        const val SEGUNDOS_NO_APP = 15
         private const val INTERVALO_VIBRACAO = 5
-        private const val CANAL = "lembrete"
-        private const val ID_NOTIFICACAO = 1
-        private const val EXTRA_DISPARO_NOVO = "disparo_novo"
+        private const val CANAL_SERVICO = "servico"
+        private const val CANAL_AVISO = "aviso"
+        private const val ID_SERVICO = 1
+        private const val ID_TELA_CHEIA = 2
+        private const val EXTRA_DISPAROU = "disparou"
 
-        fun iniciar(context: Context, disparoNovo: Boolean) {
+        /** [disparou]: chave do aviso que acabou de disparar, se for o caso. */
+        fun iniciar(context: Context, disparou: String? = null) {
             val intent = Intent(context, ServicoLembrete::class.java)
-                .putExtra(EXTRA_DISPARO_NOVO, disparoNovo)
+            if (disparou != null) intent.putExtra(EXTRA_DISPAROU, disparou)
             context.startForegroundService(intent)
         }
 
         fun temAcessoAoUso(context: Context): Boolean {
-            val ops = context.getSystemService(android.app.AppOpsManager::class.java)
+            val ops = context.getSystemService(AppOpsManager::class.java)
             val modo = ops.unsafeCheckOpNoThrow(
-                android.app.AppOpsManager.OPSTR_GET_USAGE_STATS,
-                android.os.Process.myUid(),
-                context.packageName,
+                AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), context.packageName,
             )
-            return modo == android.app.AppOpsManager.MODE_ALLOWED
+            return modo == AppOpsManager.MODE_ALLOWED
         }
 
-        fun criarCanal(context: Context) {
-            val canal = NotificationChannel(CANAL, "Lembrete de ponto", NotificationManager.IMPORTANCE_HIGH)
-                .apply {
+        fun criarCanais(context: Context) {
+            val gerente = context.getSystemService(NotificationManager::class.java)
+            // Canal das versões até a 0.4, substituído pelos dois abaixo.
+            gerente.deleteNotificationChannel("lembrete")
+            gerente.createNotificationChannel(
+                NotificationChannel(CANAL_SERVICO, "Aviso pendente", NotificationManager.IMPORTANCE_LOW),
+            )
+            gerente.createNotificationChannel(
+                NotificationChannel(CANAL_AVISO, "Tela amarela", NotificationManager.IMPORTANCE_HIGH).apply {
                     setSound(null, null)
                     enableVibration(false)
-                }
-            context.getSystemService(NotificationManager::class.java).createNotificationChannel(canal)
+                },
+            )
         }
     }
 }

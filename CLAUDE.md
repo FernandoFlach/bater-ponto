@@ -22,12 +22,17 @@
 
 ## Como o app funciona
 
-- 4 horários e dias da semana, salvos em SharedPreferences (`dados/Preferencias.kt`).
-- `alarme/`: AlarmManager exato, um alarme por horário; reagenda ao disparar e no boot.
-- `lembrete/ServicoLembrete.kt`: serviço em primeiro plano enquanto o ponto está pendente.
-  Deixa a tela inteira amarela (overlay), vibra a cada 5 s como alarme, sem som. Some só depois de
-  15 s seguidos dentro do app de ponto (Sólides), detectado pelo acesso ao uso.
-  Dentro do Sólides mostra uma faixa no alto com a contagem "Pode sair em N s".
+- Capa com dois caminhos: Ponto e Lembretes (`ui/`). Navegação simples por estado em `MainActivity`.
+- Ponto: 4 horários e dias da semana, salvos em SharedPreferences (`dados/Preferencias.kt`).
+- Lembretes (`dados/Lembrete.kt`, JSON no SharedPreferences): texto, horário, dias da semana
+  ou data única, vibrar, som, acender a tela ou só aparecer ao ligar a tela, e como fecha
+  (digitando o texto, ignorando maiúsculas e acentos, ou 15 s num app ou link no navegador).
+- `alarme/`: AlarmManager exato. Ponto usa códigos 0 a 3, lembretes 1000 + id. Reagenda ao
+  disparar, no boot, ao atualizar o app e ao mudar a hora.
+- Fila de avisos pendentes em `Preferencias.fila()` ("ponto" ou "l<id>"), um por vez.
+- `lembrete/ServicoLembrete.kt`: serviço em primeiro plano enquanto houver fila. Tela inteira
+  amarela (overlay), vibração a cada 5 s como alarme, som de alarme em repetição se pedido.
+  Dentro do app do aviso mostra uma faixa no alto, sem pegar toque, com o texto e "Pode sair em N s".
 - `lembrete/TelaAmarelaActivity.kt`: aberta pela notificação de tela cheia, acende a tela
   e mostra o amarelo por cima do bloqueio.
 - `dados/Atualizador.kt`: botão "Atualizar" lê o último Release pela API pública do GitHub

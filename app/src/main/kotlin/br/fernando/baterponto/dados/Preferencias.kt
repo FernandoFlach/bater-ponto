@@ -37,14 +37,21 @@ class Preferencias(context: Context) {
         set(valor) = prefs.edit().putString("nome_ponto", valor).apply()
 
     /**
-     * Fica true do disparo até você passar o tempo pedido dentro do app de ponto.
-     * Usa commit para não se perder se o celular desligar logo em seguida.
+     * Avisos disparados que ainda não foram resolvidos, na ordem em que dispararam.
+     * "ponto" é o ponto; "l<id>" é um lembrete. Usa commit para não se perder se o
+     * celular desligar logo em seguida.
      */
-    var pendente: Boolean
-        get() = prefs.getBoolean("pendente", false)
-        set(valor) {
-            prefs.edit().putBoolean("pendente", valor).commit()
-        }
+    fun fila(): List<String> =
+        prefs.getString("fila", "").orEmpty().split(",").filter { it.isNotBlank() }
+
+    fun entrarNaFila(chave: String) {
+        val atual = fila()
+        if (chave !in atual) prefs.edit().putString("fila", (atual + chave).joinToString(",")).commit()
+    }
+
+    fun sairDaFila(chave: String) {
+        prefs.edit().putString("fila", (fila() - chave).joinToString(",")).commit()
+    }
 
     companion object {
         val PADRAO_HORARIOS = listOf(8 * 60, 12 * 60, 13 * 60, 17 * 60)
