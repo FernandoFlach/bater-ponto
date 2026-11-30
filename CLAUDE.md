@@ -30,4 +30,6 @@
   Dentro do Sólides mostra uma faixa no alto com a contagem "Pode sair em N s".
 - `lembrete/TelaAmarelaActivity.kt`: aberta pela notificação de tela cheia, acende a tela
   e mostra o amarelo por cima do bloqueio.
+- `dados/Atualizador.kt`: botão "Atualizar" lê o último Release pela API pública do GitHub
+  (o repositório é público), baixa o APK e abre o instalador do Android.
 - Celular do Fernando: Motorola Edge 60 Pro.
