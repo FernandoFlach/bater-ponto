@@ -1,11 +1,14 @@
 name: Build
 
-# Todo push na main compila o APK de release assinado. Mudança só de documentação não compila.
+# Todo push na main compila o APK de release assinado. PR para a main também compila,
+# mas não publica. Mudança só de documentação não compila.
 on:
   push:
     branches: [main]
     paths-ignore:
       - "**.md"
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -64,6 +67,7 @@ jobs:
 
       # Subir o versionCode é o que publica. Push sem mudar a versão só compila.
       - name: Publicar release
+        if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
