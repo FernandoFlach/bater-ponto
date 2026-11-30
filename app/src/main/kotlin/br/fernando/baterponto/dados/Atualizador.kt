@@ -31,9 +31,7 @@ object Atualizador {
 
     /** Bloqueia: chamar fora da thread principal. */
     fun ultimaVersao(): Versao {
-        val conexao = abrir(ULTIMO_RELEASE).apply {
-            setRequestProperty("Accept", "application/vnd.github+json")
-        }
+        val conexao = abrir(ULTIMO_RELEASE, aceita = "application/vnd.github+json")
         val json = conexao.inputStream.bufferedReader().use { JSONObject(it.readText()) }
         val assets = json.getJSONArray("assets")
         val apk = (0 until assets.length()).map { assets.getJSONObject(it) }
@@ -74,12 +72,14 @@ object Atualizador {
         context.startActivity(intent)
     }
 
-    private fun abrir(endereco: String): HttpURLConnection {
+    private fun abrir(endereco: String, aceita: String? = null): HttpURLConnection {
         // O GitHub manda o APK por redirecionamento; o HttpURLConnection segue sozinho.
         val conexao = URL(endereco).openConnection() as HttpURLConnection
         conexao.connectTimeout = 15_000
         conexao.readTimeout = 60_000
+        // Os cabeçalhos precisam vir antes do responseCode, que é o que abre a conexão.
         conexao.setRequestProperty("User-Agent", "bater-ponto-android")
+        if (aceita != null) conexao.setRequestProperty("Accept", aceita)
         if (conexao.responseCode !in 200..299) {
             error("O GitHub respondeu ${conexao.responseCode}.")
         }
