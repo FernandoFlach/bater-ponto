@@ -19,3 +19,14 @@
 - Assinatura: Secrets `BATER_PONTO_KEYSTORE_B64` (keystore PKCS12 em base64) e
   `BATER_PONTO_KEYSTORE_SENHA` (senha da keystore e da chave). Alias fixo `bater-ponto`.
   A chave nunca pode mudar, senão o Android recusa instalar por cima.
+
+## Como o app funciona
+
+- 4 horários e dias da semana, salvos em SharedPreferences (`dados/Preferencias.kt`).
+- `alarme/`: AlarmManager exato, um alarme por horário; reagenda ao disparar e no boot.
+- `lembrete/ServicoLembrete.kt`: serviço em primeiro plano enquanto o ponto está pendente.
+  Mostra o quadrado amarelo (overlay), vibra a cada 5 s, sem som. Some só depois de
+  15 s seguidos dentro do app de ponto (Sólides), detectado pelo acesso ao uso.
+- `lembrete/TelaAmarelaActivity.kt`: aberta pela notificação de tela cheia, acende a tela
+  e mostra o amarelo por cima do bloqueio.
+- Celular do Fernando: Motorola Edge 60 Pro.
