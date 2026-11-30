@@ -1,6 +1,7 @@
 package br.fernando.baterponto.dados
 
 import java.time.DayOfWeek
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 
@@ -21,4 +22,8 @@ object Agenda {
         }
         return null
     }
+
+    /** Lembrete de uma vez só: dispara na [data], se ainda não passou. */
+    fun unico(agora: LocalDateTime, horario: LocalTime, data: LocalDate?): LocalDateTime? =
+        data?.atTime(horario)?.takeIf { it.isAfter(agora) }
 }

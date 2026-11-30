@@ -28,13 +28,13 @@ object Permissoes {
         val lista = mutableListOf(
             Permissao(
                 "Sobrepor outros apps",
-                "Para mostrar o quadrado amarelo por cima de tudo.",
+                "Para mostrar a tela amarela por cima de tudo.",
                 Settings.canDrawOverlays(context),
                 Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, pacote),
             ),
             Permissao(
                 "Acesso ao uso",
-                "Para saber quando você está dentro do app de ponto.",
+                "Para saber quando você está dentro do app do aviso.",
                 ServicoLembrete.temAcessoAoUso(context),
                 Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS),
             ),
@@ -49,7 +49,7 @@ object Permissoes {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             lista += Permissao(
                 "Notificações",
-                "O lembrete fica preso numa notificação enquanto o ponto está pendente.",
+                "O aviso fica preso numa notificação enquanto estiver pendente.",
                 context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
                     PackageManager.PERMISSION_GRANTED,
                 null,
@@ -58,7 +58,7 @@ object Permissoes {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             lista += Permissao(
                 "Alarmes exatos",
-                "Para o lembrete tocar na hora certa.",
+                "Para os avisos tocarem na hora certa.",
                 Alarmes.podeAgendarExato(context),
                 Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, pacote),
             )
