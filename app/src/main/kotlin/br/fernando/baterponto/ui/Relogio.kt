@@ -89,7 +89,7 @@ fun RelogioDoDia(
                     Cores.LinhaForte,
                     ponto(t, raio - 16.dp.toPx()),
                     ponto(t, raio - (if (longa) 26 else 21).dp.toPx()),
-                    strokeWidth = (if (longa) 2 else 1.2f).dp.toPx(),
+                    strokeWidth = if (longa) 2.dp.toPx() else 1.2.dp.toPx(),
                     cap = StrokeCap.Round,
                 )
             }
