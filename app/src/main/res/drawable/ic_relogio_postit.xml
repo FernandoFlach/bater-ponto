@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Post-it redondo que é um relógio: ponta dobrada embaixo à direita, traços nas
+     12, 3, 6 e 9 e ponteiros em 10h10. Cabe na área segura do ícone adaptativo. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFD600"
+        android:pathData="M83,61.8A30,30 0,1 0,61.8 83Z" />
+    <path
+        android:fillColor="#C9A800"
+        android:pathData="M83,61.8Q66,66 61.8,83Z" />
+    <path
+        android:strokeColor="#0B0E12"
+        android:strokeWidth="3.5"
+        android:strokeLineCap="round"
+        android:pathData="M54,32V27M76,54H81M54,76V81M32,54H27" />
+    <path
+        android:strokeColor="#0B0E12"
+        android:strokeWidth="5"
+        android:strokeLineCap="round"
+        android:pathData="M54,54L45,47.7" />
+    <path
+        android:strokeColor="#0B0E12"
+        android:strokeWidth="3.5"
+        android:strokeLineCap="round"
+        android:pathData="M54,54L68.7,45.5" />
+    <path
+        android:fillColor="#0B0E12"
+        android:pathData="M54,50.5a3.5,3.5 0,1 1,0 7a3.5,3.5 0,1 1,0 -7z" />
+</vector>
