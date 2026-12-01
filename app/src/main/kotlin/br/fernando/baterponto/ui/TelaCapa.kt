@@ -113,7 +113,7 @@ fun TelaCapa(aoAbrirPonto: () -> Unit, aoAbrirLembretes: () -> Unit) {
                     Modifier.size(32.dp).clip(RoundedCornerShape(8.dp)).background(Cores.SuperficieAlta),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Image(painterResource(R.drawable.ic_postit_foreground), contentDescription = null, modifier = Modifier.size(32.dp))
+                    Image(painterResource(R.drawable.ic_relogio_postit), contentDescription = null, modifier = Modifier.size(32.dp))
                 }
                 Spacer(Modifier.width(10.dp))
                 Text("Bater ponto", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))

@@ -23,7 +23,7 @@
 ## Como o app funciona
 
 - Visual: sempre escuro, IBM Plex (fontes em `res/font`), amarelo #FFD600 de destaque, mesma linha
-  do app alemao (`ui/theme/Tema.kt`). Ícone: post-it amarelo com check (`drawable/ic_postit_*`).
+  do app alemao (`ui/theme/Tema.kt`). Ícone: post-it redondo que é um relógio (`drawable/ic_relogio_postit*`).
 - Capa (`ui/TelaCapa.kt`): relógio de 24 h com meio-dia no alto (`ui/Relogio.kt`), avisos do dia
   como bolinhas (amarelo ponto, verde-água lembrete), próximo aviso no centro, "Ordem do dia"
   (`dados/Dia.kt`) e botões Ponto e Lembretes. Navegação simples por estado em `MainActivity`.
