@@ -30,6 +30,19 @@ data class Aviso(
     }
 
     companion object {
+        /**
+         * Aviso resolvido (texto digitado ou tempo no app): sai da fila. Lembrete de uma
+         * vez só que já disparou (o receptor o desliga) cumpriu o papel e some da lista.
+         * Um teste não apaga, porque o lembrete testado continua ligado.
+         */
+        fun resolver(context: Context, chave: String) {
+            Preferencias(context).sairDaFila(chave)
+            val id = chave.removePrefix("l").toIntOrNull() ?: return
+            val lembretes = Lembretes(context)
+            val lembrete = lembretes.buscar(id) ?: return
+            if (lembrete.unico && !lembrete.ativo) lembretes.apagar(id)
+        }
+
         /** null quando o lembrete foi apagado depois de disparar. */
         fun de(context: Context, chave: String): Aviso? {
             if (chave == ServicoLembrete.CHAVE_PONTO) {

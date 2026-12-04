@@ -112,7 +112,7 @@ class ServicoLembrete : Service() {
             esconderAmarela()
             pararSom()
             if (segundosNoApp >= SEGUNDOS_NO_APP) {
-                prefs.sairDaFila(atual.chave)
+                Aviso.resolver(this, atual.chave)
                 mostrarFaixa("Pronto, pode sair")
                 // Deixa o "pode sair" na tela um instante antes de seguir.
                 laco.removeCallbacks(passo)
@@ -147,7 +147,7 @@ class ServicoLembrete : Service() {
 
     /** Resolvido pelo texto digitado (ou "Já bati"): sai da fila e segue para o próximo. */
     private fun resolver(chave: String) {
-        prefs.sairDaFila(chave)
+        Aviso.resolver(this, chave)
         aviso = null
         tique()
     }
