@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -13,9 +14,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import br.fernando.baterponto.dados.EventoDoDia
@@ -48,6 +51,10 @@ fun RelogioDoDia(
     val inicio = pontos.minOfOrNull { it.horario }
     val fim = pontos.maxOfOrNull { it.horario }
 
+    // O relógio tem tamanho fixo em dp; o texto dentro dele não pode crescer com a
+    // fonte grande do sistema, senão invade o anel.
+    val densidade = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides Density(densidade.density, fontScale = 1f)) {
     Box(modifier.size(320.dp), contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(320.dp)) {
             val c = center
@@ -116,11 +123,18 @@ fun RelogioDoDia(
                 }
             }
 
-            drawLine(Cores.Tinta, c, ponto(agora, raio - 34.dp.toPx()), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
+            // Ponteiro curto, só na borda, para não cruzar o texto do centro.
+            drawLine(
+                Cores.Tinta,
+                ponto(agora, raio - 30.dp.toPx()),
+                ponto(agora, raio),
+                strokeWidth = 2.5.dp.toPx(),
+                cap = StrokeCap.Round,
+            )
             drawCircle(Cores.Tinta, radius = 4.dp.toPx(), center = ponto(agora, raio))
-            drawCircle(Cores.Tinta, radius = 4.dp.toPx(), center = c)
         }
         centro()
+    }
     }
 }
 

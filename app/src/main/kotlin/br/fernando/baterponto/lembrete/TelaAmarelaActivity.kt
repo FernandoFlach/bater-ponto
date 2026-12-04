@@ -37,7 +37,7 @@ class TelaAmarelaActivity : Activity() {
                 this, aviso,
                 aoAbrir = { desbloquearEAbrir(aviso) },
                 aoResolver = {
-                    Preferencias(this).sairDaFila(aviso.chave)
+                    Aviso.resolver(this, aviso.chave)
                     ServicoLembrete.iniciar(this)
                     chaveMostrada = null
                     onResume()

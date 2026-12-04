@@ -31,6 +31,8 @@
 - Lembretes (`dados/Lembrete.kt`, JSON no SharedPreferences): texto, horário, dias da semana
   ou data única, vibrar, som, acender a tela ou só aparecer ao ligar a tela, e como fecha
   (digitando o texto, ignorando maiúsculas e acentos, ou 15 s num app ou link no navegador).
+  Lembrete de uma vez só é apagado da lista quando resolvido (`Aviso.resolver`). Data com atalhos
+  Hoje, Amanhã e Outra data.
 - `alarme/`: AlarmManager exato. Ponto usa códigos 0 a 3, lembretes 1000 + id. Reagenda ao
   disparar, no boot, ao atualizar o app e ao mudar a hora.
 - Fila de avisos pendentes em `Preferencias.fila()` ("ponto" ou "l<id>"), um por vez.

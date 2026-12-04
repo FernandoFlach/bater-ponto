@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -182,7 +183,7 @@ fun TelaCapa(aoAbrirPonto: () -> Unit, aoAbrirLembretes: () -> Unit) {
 private fun CentroDoRelogio(agora: LocalDateTime, proximo: Pair<LocalDateTime, String>?) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.width(180.dp),
+        modifier = Modifier.width(170.dp),
     ) {
         if (proximo == null) {
             Text("NADA AGENDADO", fontFamily = Fontes.Mono, fontSize = 11.sp, letterSpacing = 1.5.sp, color = Cores.Apagado)
@@ -200,7 +201,8 @@ private fun CentroDoRelogio(agora: LocalDateTime, proximo: Pair<LocalDateTime, S
         )
         Text(
             FORMATO_HORA.format(quando),
-            fontSize = 52.sp, fontWeight = FontWeight.Normal, letterSpacing = (-1).sp, color = Cores.Tinta,
+            fontSize = 44.sp, fontWeight = FontWeight.Normal, letterSpacing = (-1).sp, color = Cores.Tinta,
+            maxLines = 1, softWrap = false,
         )
         Text(
             titulo,
@@ -265,7 +267,9 @@ private fun OrdemDoDia(
                         passou -> Cores.Apagado
                         else -> Cores.TintaFraca
                     },
-                    modifier = Modifier.width(52.dp),
+                    // Sem largura fixa: com a fonte grande do sistema o horário quebrava em duas linhas.
+                    maxLines = 1, softWrap = false,
+                    modifier = Modifier.widthIn(min = 56.dp).padding(end = 8.dp),
                 )
                 Box(
                     Modifier

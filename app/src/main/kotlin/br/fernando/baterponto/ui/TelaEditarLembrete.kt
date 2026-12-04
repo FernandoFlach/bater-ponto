@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -118,11 +119,33 @@ fun TelaEditarLembrete(id: Int, aoVoltar: () -> Unit) {
             Text("Repetir nos dias", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 8.dp))
             SeletorDeDias(dias) { dias = it }
             if (dias.isEmpty()) {
-                Linha("Uma vez só, no dia", dataEfetiva().format(FORMATO_DATA)) {
-                    val d = dataEfetiva()
+                val hoje = LocalDate.now()
+                val escolhida = dataEfetiva()
+                Linha("Uma vez só, no dia", escolhida.format(FORMATO_DATA)) {
                     DatePickerDialog(context, { _, a, m, dia ->
                         data = LocalDate.of(a, m + 1, dia)
-                    }, d.year, d.monthValue - 1, d.dayOfMonth).show()
+                    }, escolhida.year, escolhida.monthValue - 1, escolhida.dayOfMonth).show()
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = escolhida == hoje,
+                        onClick = { data = hoje },
+                        label = { Text("Hoje") },
+                    )
+                    FilterChip(
+                        selected = escolhida == hoje.plusDays(1),
+                        onClick = { data = hoje.plusDays(1) },
+                        label = { Text("Amanhã") },
+                    )
+                    FilterChip(
+                        selected = escolhida != hoje && escolhida != hoje.plusDays(1),
+                        onClick = {
+                            DatePickerDialog(context, { _, a, m, dia ->
+                                data = LocalDate.of(a, m + 1, dia)
+                            }, escolhida.year, escolhida.monthValue - 1, escolhida.dayOfMonth).show()
+                        },
+                        label = { Text("Outra data") },
+                    )
                 }
             }
         }

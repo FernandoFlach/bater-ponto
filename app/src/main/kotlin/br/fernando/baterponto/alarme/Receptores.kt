@@ -22,7 +22,7 @@ class ReceptorDeAlarme : BroadcastReceiver() {
                 val lembretes = Lembretes(context)
                 val lembrete = lembretes.buscar(idLembrete) ?: return
                 if (lembrete.unico) {
-                    // Já disparou: fica guardado, mas desligado.
+                    // Já disparou: fica desligado até ser resolvido, aí some da lista.
                     lembretes.salvar(lembrete.copy(ativo = false))
                 } else {
                     Alarmes.agendarLembrete(context, lembrete)
