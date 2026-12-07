@@ -6,6 +6,13 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
+    <!-- Entrada só no Wi-Fi da empresa: o Android só mostra o nome do Wi-Fi com localização. -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+
     <!-- Tela amarela por cima de qualquer app. -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- Alarme exato. USE_EXACT_ALARM já vem liberada no Android 13+; no 12 usa a outra. -->
@@ -81,6 +88,10 @@
 
         <receiver
             android:name=".alarme.ReceptorDeAlarme"
+            android:exported="false" />
+
+        <receiver
+            android:name=".alarme.ReceptorDeWifi"
             android:exported="false" />
 
         <receiver

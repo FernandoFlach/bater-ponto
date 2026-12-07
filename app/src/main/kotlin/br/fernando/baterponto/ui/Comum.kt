@@ -1,6 +1,5 @@
 package br.fernando.baterponto.ui
 
-import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -158,7 +157,7 @@ fun CartaoPermissoes(voltas: Int) {
                         onClick = {
                             val tela = p.tela
                             if (tela == null) {
-                                pedirNotificacao.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                p.pedir?.let { pedirNotificacao.launch(it) }
                             } else {
                                 runCatching { context.startActivity(tela) }
                             }

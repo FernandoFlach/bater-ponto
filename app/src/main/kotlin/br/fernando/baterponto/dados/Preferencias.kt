@@ -36,6 +36,22 @@ class Preferencias(context: Context) {
         get() = prefs.getString("nome_ponto", null)
         set(valor) = prefs.edit().putString("nome_ponto", valor).apply()
 
+    /** Entrada só no Wi-Fi da empresa: liga a espera e guarda o nome da rede. */
+    var entradaSoNoWifi: Boolean
+        get() = prefs.getBoolean("entrada_so_no_wifi", false)
+        set(valor) = prefs.edit().putBoolean("entrada_so_no_wifi", valor).apply()
+
+    var wifiEmpresa: String?
+        get() = prefs.getString("wifi_empresa", null)
+        set(valor) = prefs.edit().putString("wifi_empresa", valor).apply()
+
+    /** A entrada disparou fora do Wi-Fi e está esperando conectar. */
+    var esperandoWifi: Boolean
+        get() = prefs.getBoolean("esperando_wifi", false)
+        set(valor) {
+            prefs.edit().putBoolean("esperando_wifi", valor).commit()
+        }
+
     /**
      * Avisos disparados que ainda não foram resolvidos, na ordem em que dispararam.
      * "ponto" é o ponto; "l<id>" é um lembrete. Usa commit para não se perder se o
