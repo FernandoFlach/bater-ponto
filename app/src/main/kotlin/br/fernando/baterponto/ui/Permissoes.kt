@@ -5,11 +5,13 @@ import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.location.LocationManager
 import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
 import br.fernando.baterponto.alarme.Alarmes
+import br.fernando.baterponto.dados.Preferencias
 import br.fernando.baterponto.lembrete.ServicoLembrete
 
 /** Cada permissão que o app precisa, com o jeito de conferir e a tela onde liberar. */
@@ -17,11 +19,23 @@ data class Permissao(
     val nome: String,
     val explicacao: String,
     val liberada: Boolean,
-    /** null quando é pedida pelo diálogo do sistema (notificações). */
+    /** Tela do sistema onde liberar; null quando é pedida pelo diálogo do sistema. */
     val tela: Intent?,
+    /** Permissão pedida pelo diálogo do sistema, quando [tela] é null. */
+    val pedir: String? = null,
 )
 
 object Permissoes {
+
+    fun localizacaoLigada(context: Context): Boolean {
+        val gerente = context.getSystemService(LocationManager::class.java)
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            gerente.isLocationEnabled
+        } else {
+            gerente.isProviderEnabled(LocationManager.GPS_PROVIDER) ||
+                gerente.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
+        }
+    }
 
     fun todas(context: Context): List<Permissao> {
         val pacote = Uri.parse("package:${context.packageName}")
@@ -53,6 +67,7 @@ object Permissoes {
                 context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
                     PackageManager.PERMISSION_GRANTED,
                 null,
+                Manifest.permission.POST_NOTIFICATIONS,
             )
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -61,6 +76,32 @@ object Permissoes {
                 "Para os avisos tocarem na hora certa.",
                 Alarmes.podeAgendarExato(context),
                 Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, pacote),
+            )
+        }
+        if (Preferencias(context).entradaSoNoWifi) {
+            val fina = context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) ==
+                PackageManager.PERMISSION_GRANTED
+            lista += Permissao(
+                "Localização",
+                "O Android só mostra o nome do Wi-Fi para apps com localização.",
+                fina,
+                null,
+                Manifest.permission.ACCESS_FINE_LOCATION,
+            )
+            if (fina) {
+                lista += Permissao(
+                    "Localização o tempo todo",
+                    "Em Permissões, Localização, escolha \"Permitir o tempo todo\", para ver o Wi-Fi com o app fechado.",
+                    context.checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION) ==
+                        PackageManager.PERMISSION_GRANTED,
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pacote),
+                )
+            }
+            lista += Permissao(
+                "Localização do celular ligada",
+                "Sem ela o Android esconde o nome do Wi-Fi.",
+                localizacaoLigada(context),
+                Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS),
             )
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {

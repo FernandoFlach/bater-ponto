@@ -1,6 +1,7 @@
 package br.fernando.baterponto.ui
 
 import android.app.TimePickerDialog
+import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -20,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import br.fernando.baterponto.alarme.Alarmes
+import br.fernando.baterponto.alarme.EsperaWifi
 import br.fernando.baterponto.dados.Agenda
 import br.fernando.baterponto.dados.Preferencias
 import br.fernando.baterponto.lembrete.ServicoLembrete
@@ -38,6 +41,15 @@ fun TelaPonto(aoVoltar: () -> Unit) {
     var dias by remember { mutableStateOf(prefs.dias()) }
     var nomeApp by remember { mutableStateOf(prefs.nomeDoPonto) }
     var escolhendoApp by remember { mutableStateOf(false) }
+    var soNoWifi by remember { mutableStateOf(prefs.entradaSoNoWifi) }
+    var wifiEmpresa by remember { mutableStateOf(prefs.wifiEmpresa) }
+    val esperando = remember(voltas) { prefs.esperandoWifi }
+    fun mudarSoNoWifi(ligado: Boolean) {
+        soNoWifi = ligado
+        prefs.entradaSoNoWifi = ligado
+        // Desligou com a entrada esperando: avisa agora, para não perder o ponto.
+        if (!ligado && prefs.esperandoWifi) EsperaWifi.disparar(context)
+    }
 
     val pendente = remember(voltas) { ServicoLembrete.CHAVE_PONTO in prefs.fila() }
     val proximo = remember(horarios, dias, voltas) {
@@ -48,11 +60,14 @@ fun TelaPonto(aoVoltar: () -> Unit) {
         Text(
             when {
                 pendente -> "Ponto pendente agora."
+                esperando -> "Entrada esperando o Wi-Fi da empresa."
                 proximo != null -> "Próximo lembrete: ${FORMATO_PROXIMO.format(proximo)}"
                 else -> "Nenhum dia marcado, nenhum lembrete agendado."
             },
             style = MaterialTheme.typography.bodyLarge,
         )
+
+        CartaoPermissoes(voltas + (if (soNoWifi) 1000 else 0))
 
         Secao("Horários") {
             horarios.forEachIndexed { i, horario ->
@@ -93,6 +108,48 @@ fun TelaPonto(aoVoltar: () -> Unit) {
             )
             OutlinedButton(onClick = { escolhendoApp = true }, modifier = Modifier.padding(top = 8.dp)) {
                 Text("Escolher app")
+            }
+        }
+
+        Secao("Entrada só no Wi-Fi da empresa") {
+            Row(
+                modifier = Modifier.fillMaxWidth().clickable { mudarSoNoWifi(!soNoWifi) }
+                    .padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    "Na entrada, só avisar quando eu conectar no Wi-Fi da empresa.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                Switch(checked = soNoWifi, onCheckedChange = { mudarSoNoWifi(it) })
+            }
+            if (soNoWifi) {
+                Text(
+                    wifiEmpresa?.let { "Wi-Fi da empresa: $it" } ?: "Nenhum Wi-Fi escolhido ainda.",
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+                Text(
+                    "Fora dele, a entrada espera em silêncio, com uma notificação que tem o botão \"Tocar agora\".",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                OutlinedButton(
+                    onClick = {
+                        val atual = EsperaWifi.wifiAtual(context)
+                        if (atual == null) {
+                            Toast.makeText(
+                                context,
+                                "Não consegui ler o Wi-Fi. Conecte no da empresa e libere a localização.",
+                                Toast.LENGTH_LONG,
+                            ).show()
+                        } else {
+                            prefs.wifiEmpresa = atual
+                            wifiEmpresa = atual
+                        }
+                    },
+                    modifier = Modifier.padding(top = 8.dp),
+                ) { Text("Usar o Wi-Fi conectado agora") }
             }
         }
 
