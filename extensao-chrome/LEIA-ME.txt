@@ -1,0 +1,13 @@
+Extensão do Bater ponto para o Chrome (vale também para o Edge)
+
+Ela avisa o programa Bater ponto, aberto no mesmo PC, qual site está na aba
+ativa. É assim que o lembrete com site sabe que você ficou 15 segundos nele.
+Nada sai do seu PC.
+
+Como instalar (uma vez só):
+1. No Chrome, abra chrome://extensions
+2. Ligue o "Modo do desenvolvedor", no canto de cima, à direita.
+3. Clique em "Carregar sem compactação" e escolha esta pasta (extensao-chrome).
+4. Pronto. No programa Bater ponto, deve aparecer "Extensão do Chrome conectada".
+
+Não apague nem mova esta pasta depois de instalar: o Chrome usa ela direto daqui.

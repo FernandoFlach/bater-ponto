@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "Bater ponto (PC)",
+  "version": "1.0",
+  "description": "Avisa o programa Bater ponto, no próprio PC, qual site está aberto na aba ativa.",
+  "permissions": ["tabs", "alarms"],
+  "host_permissions": ["http://127.0.0.1:47823/*"],
+  "background": { "service_worker": "servico.js" },
+  "icons": { "128": "icone.png" }
+}

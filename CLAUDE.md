@@ -47,4 +47,12 @@
   e mostra o amarelo por cima do bloqueio.
 - `dados/Atualizador.kt`: botão "Atualizar" lê o último Release pela API pública do GitHub
   (o repositório é público), baixa o APK e abre o instalador do Android.
+- Versão de PC (`desktop/`, Compose Desktop, pacote `br.fernando.baterponto.pc`): só lembretes,
+  separados do celular, em `%APPDATA%\BaterPonto\dados.json`. Fica na bandeja do Windows, abre com
+  o Windows (.vbs na pasta Inicializar), tela inteira amarela sempre por cima. Fecha digitando o
+  texto ou ficando 15 s num site: a extensão do Chrome (`extensao-chrome/`) manda a URL da aba ativa
+  para `127.0.0.1:47823/aba` (cabeçalho X-Bater-Ponto). Comparação de link em `app/src/comum`
+  (`Links.kt`), que o app e o PC compilam juntos. O job `pc` do workflow empacota no Windows só se
+  `desktop/`, `extensao-chrome/` ou `app/src/comum/` mudaram, e anexa `bater-ponto-pc-windows.zip`
+  ao Release. Próxima etapa combinada: criar lembrete do PC pelo celular (precisa de um servidor).
 - Celular do Fernando: Motorola Edge 60 Pro.
