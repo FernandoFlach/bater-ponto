@@ -65,7 +65,7 @@ private val FORMATO_TOPO = DateTimeFormatter.ofPattern("EEE dd MMM", Locale("pt"
 private val FORMATO_DIA_SEMANA = DateTimeFormatter.ofPattern("EEEE", Locale("pt", "BR"))
 
 @Composable
-fun TelaCapa(aoAbrirPonto: () -> Unit, aoAbrirLembretes: () -> Unit) {
+fun TelaCapa(aoAbrirPonto: () -> Unit, aoAbrirLembretes: () -> Unit, aoEditarLembrete: (Int) -> Unit) {
     val context = LocalContext.current
     val voltas = rememberVoltas()
     val prefs = remember { Preferencias(context) }
@@ -158,7 +158,11 @@ fun TelaCapa(aoAbrirPonto: () -> Unit, aoAbrirLembretes: () -> Unit) {
                 CentroDoRelogio(agora, proximo)
             }
 
-            OrdemDoDia(eventos, agora, pendentes, proximoHoje)
+            // Tocar num item da lista abre onde ele se edita.
+            OrdemDoDia(eventos, agora, pendentes, proximoHoje) { e ->
+                val id = e.chave.removePrefix("l").toIntOrNull()
+                if (e.ehPonto || id == null) aoAbrirPonto() else aoEditarLembrete(id)
+            }
 
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Button(
@@ -234,6 +238,7 @@ private fun OrdemDoDia(
     agora: LocalDateTime,
     pendentes: Set<EventoDoDia>,
     proximo: java.time.LocalTime?,
+    aoTocar: (EventoDoDia) -> Unit,
 ) {
     Column {
         Text(
@@ -256,6 +261,7 @@ private fun OrdemDoDia(
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
                     .background(if (destaque) Cores.SuperficieAlta else Color.Transparent)
+                    .clickable { aoTocar(e) }
                     .padding(horizontal = if (destaque) 12.dp else 0.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
