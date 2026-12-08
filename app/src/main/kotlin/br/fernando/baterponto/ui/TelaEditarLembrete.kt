@@ -57,7 +57,8 @@ fun TelaEditarLembrete(id: Int, aoVoltar: () -> Unit) {
     var texto by remember { mutableStateOf(original.texto) }
     var horario by remember { mutableStateOf(original.horario) }
     var dias by remember { mutableStateOf(original.dias) }
-    var data by remember { mutableStateOf(original.data) }
+    // Lembrete de uma vez com a data já passada: volta para hoje ou amanhã, senão não dava para salvar.
+    var data by remember { mutableStateOf(original.data?.takeUnless { it.isBefore(LocalDate.now()) }) }
     var vibrar by remember { mutableStateOf(original.vibrar) }
     var som by remember { mutableStateOf(original.som) }
     var acender by remember { mutableStateOf(original.acender) }

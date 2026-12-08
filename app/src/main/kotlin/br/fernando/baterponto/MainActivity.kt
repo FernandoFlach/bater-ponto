@@ -51,6 +51,10 @@ private fun Navegacao() {
         destino == "lembretes" -> TelaLembretes(aoVoltar = voltar, aoEditar = { destino = "editar:$it" })
         destino.startsWith("editar:") ->
             TelaEditarLembrete(id = destino.removePrefix("editar:").toInt(), aoVoltar = voltar)
-        else -> TelaCapa(aoAbrirPonto = { destino = "ponto" }, aoAbrirLembretes = { destino = "lembretes" })
+        else -> TelaCapa(
+            aoAbrirPonto = { destino = "ponto" },
+            aoAbrirLembretes = { destino = "lembretes" },
+            aoEditarLembrete = { destino = "editar:$it" },
+        )
     }
 }

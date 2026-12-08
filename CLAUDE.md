@@ -26,7 +26,7 @@
   do app alemao (`ui/theme/Tema.kt`). Ícone: post-it redondo que é um relógio (`drawable/ic_relogio_postit*`).
 - Capa (`ui/TelaCapa.kt`): relógio de 24 h com meio-dia no alto (`ui/Relogio.kt`), avisos do dia
   como bolinhas (amarelo ponto, verde-água lembrete), próximo aviso no centro, "Ordem do dia"
-  (`dados/Dia.kt`) e botões Ponto e Lembretes. Navegação simples por estado em `MainActivity`.
+  (`dados/Dia.kt`, tocar num item abre a edição) e botões Ponto e Lembretes. Navegação simples por estado em `MainActivity`.
 - Ponto: 4 horários e dias da semana, salvos em SharedPreferences (`dados/Preferencias.kt`).
 - Lembretes (`dados/Lembrete.kt`, JSON no SharedPreferences): texto, horário, dias da semana
   ou data única, vibrar, som, acender a tela ou só aparecer ao ligar a tela, e como fecha
