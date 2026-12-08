@@ -7,3 +7,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "BaterPonto"
 include(":app")
+include(":desktop")

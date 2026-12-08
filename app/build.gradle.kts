@@ -17,8 +17,8 @@ android {
         applicationId = "br.fernando.baterponto"
         minSdk = 26
         targetSdk = 35
-        versionCode = 10
-        versionName = "0.10"
+        versionCode = 11
+        versionName = "0.11"
     }
 
     signingConfigs {
@@ -48,7 +48,8 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true }
-    sourceSets["main"].java.srcDirs("src/main/kotlin")
+    // src/comum: código sem Android, usado também pela versão de PC (desktop/).
+    sourceSets["main"].java.srcDirs("src/main/kotlin", "src/comum/kotlin")
     sourceSets["test"].java.srcDirs("src/test/kotlin")
 }
 
