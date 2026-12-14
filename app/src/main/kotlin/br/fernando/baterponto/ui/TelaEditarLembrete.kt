@@ -102,7 +102,38 @@ fun TelaEditarLembrete(id: Int, aoVoltar: () -> Unit) {
         )
     }
 
-    Tela(if (id == 0) "Novo lembrete" else "Editar lembrete", aoVoltar) {
+    Tela(
+        if (id == 0) "Novo lembrete" else "Editar lembrete",
+        aoVoltar,
+        rodape = {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedButton(
+                    onClick = {
+                        // Salva como está (sem mexer no ativo) e dispara agora.
+                        val novo = montar() ?: return@OutlinedButton
+                        val salvo = repositorio.salvar(novo.copy(ativo = original.id == 0 || original.ativo))
+                        Alarmes.agendarLembrete(context, salvo)
+                        Preferencias(context).entrarNaFila(salvo.chave)
+                        ServicoLembrete.iniciar(context, disparou = salvo.chave)
+                        aoVoltar()
+                    },
+                    modifier = Modifier.weight(1f),
+                ) { Text("Testar") }
+                Button(
+                    onClick = {
+                        val novo = montar() ?: return@Button
+                        if (novo.unico && Alarmes.proximoDoLembrete(novo) == null) {
+                            Toast.makeText(context, "Esse dia e horário já passaram.", Toast.LENGTH_SHORT).show()
+                            return@Button
+                        }
+                        Alarmes.agendarLembrete(context, repositorio.salvar(novo))
+                        aoVoltar()
+                    },
+                    modifier = Modifier.weight(1f),
+                ) { Text("Salvar") }
+            }
+        },
+    ) {
         OutlinedTextField(
             value = texto,
             onValueChange = { texto = it },
@@ -191,32 +222,6 @@ fun TelaEditarLembrete(id: Int, aoVoltar: () -> Unit) {
                 Fechamento.TEXTO -> Unit
             }
         }
-
-        Button(
-            onClick = {
-                val novo = montar() ?: return@Button
-                if (novo.unico && Alarmes.proximoDoLembrete(novo) == null) {
-                    Toast.makeText(context, "Esse dia e horário já passaram.", Toast.LENGTH_SHORT).show()
-                    return@Button
-                }
-                Alarmes.agendarLembrete(context, repositorio.salvar(novo))
-                aoVoltar()
-            },
-            modifier = Modifier.fillMaxWidth(),
-        ) { Text("Salvar") }
-
-        OutlinedButton(
-            onClick = {
-                // Salva como está (sem mexer no ativo) e dispara agora.
-                val novo = montar() ?: return@OutlinedButton
-                val salvo = repositorio.salvar(novo.copy(ativo = original.id == 0 || original.ativo))
-                Alarmes.agendarLembrete(context, salvo)
-                Preferencias(context).entrarNaFila(salvo.chave)
-                ServicoLembrete.iniciar(context, disparou = salvo.chave)
-                aoVoltar()
-            },
-            modifier = Modifier.fillMaxWidth(),
-        ) { Text("Salvar e testar agora") }
 
         if (id != 0) {
             TextButton(onClick = { confirmandoApagar = true }, modifier = Modifier.fillMaxWidth()) {

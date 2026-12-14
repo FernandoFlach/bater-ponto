@@ -213,8 +213,9 @@ private fun Editor(dados: Dados, id: Int, aoVoltar: () -> Unit) {
         )
     }
 
+    Column(Modifier.fillMaxSize().background(Cores.Fundo)) {
     Column(
-        Modifier.fillMaxSize().background(Cores.Fundo).verticalScroll(rememberScrollState()).padding(24.dp),
+        Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -273,32 +274,6 @@ private fun Editor(dados: Dados, id: Int, aoVoltar: () -> Unit) {
             },
             modifier = Modifier.fillMaxWidth(),
         )
-        erro?.let { Text(it, color = Cores.Erro) }
-
-        Button(
-            onClick = {
-                val novo = montar() ?: return@Button
-                if (novo.unico && novo.proximo(LocalDateTime.now()) == null) {
-                    erro = "Esse dia e horário já passaram."
-                    return@Button
-                }
-                dados.salvarLembrete(novo)
-                aoVoltar()
-            },
-            shape = CircleShape,
-            modifier = Modifier.fillMaxWidth(),
-        ) { Text("Salvar") }
-        OutlinedButton(
-            onClick = {
-                val novo = montar() ?: return@OutlinedButton
-                val salvo = dados.salvarLembrete(novo)
-                dados.entrarNaFila(salvo.id)
-                aoVoltar()
-            },
-            shape = CircleShape,
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = Cores.Tinta),
-            modifier = Modifier.fillMaxWidth(),
-        ) { Text("Salvar e testar agora") }
         if (original != null) {
             TextButton(
                 onClick = {
@@ -308,5 +283,40 @@ private fun Editor(dados: Dados, id: Int, aoVoltar: () -> Unit) {
                 modifier = Modifier.fillMaxWidth(),
             ) { Text("Apagar lembrete", color = Cores.Erro) }
         }
+    }
+
+    // Barra fixa embaixo: salvar sem precisar rolar.
+    Column(
+        Modifier.fillMaxWidth().background(Cores.Superficie).padding(horizontal = 24.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        erro?.let { Text(it, color = Cores.Erro) }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            OutlinedButton(
+                onClick = {
+                    val novo = montar() ?: return@OutlinedButton
+                    val salvo = dados.salvarLembrete(novo)
+                    dados.entrarNaFila(salvo.id)
+                    aoVoltar()
+                },
+                shape = CircleShape,
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = Cores.Tinta),
+                modifier = Modifier.weight(1f),
+            ) { Text("Testar") }
+            Button(
+                onClick = {
+                    val novo = montar() ?: return@Button
+                    if (novo.unico && novo.proximo(LocalDateTime.now()) == null) {
+                        erro = "Esse dia e horário já passaram."
+                        return@Button
+                    }
+                    dados.salvarLembrete(novo)
+                    aoVoltar()
+                },
+                shape = CircleShape,
+                modifier = Modifier.weight(1f),
+            ) { Text("Salvar") }
+        }
+    }
     }
 }

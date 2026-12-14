@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -33,6 +35,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -93,8 +96,28 @@ fun rememberVoltas(): Int {
 
 /** Esqueleto das telas: título, botão de voltar e conteúdo com rolagem. */
 @Composable
-fun Tela(titulo: String, aoVoltar: (() -> Unit)?, conteudo: @Composable ColumnScope.() -> Unit) {
-    Scaffold { espaco ->
+fun Tela(
+    titulo: String,
+    aoVoltar: (() -> Unit)?,
+    /** Barra fixa embaixo (botões de salvar), sempre visível e acima do teclado. */
+    rodape: (@Composable () -> Unit)? = null,
+    conteudo: @Composable ColumnScope.() -> Unit,
+) {
+    Scaffold(
+        bottomBar = {
+            if (rodape != null) {
+                Surface(color = Cores.Superficie) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .navigationBarsPadding()
+                            .imePadding()
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                    ) { rodape() }
+                }
+            }
+        },
+    ) { espaco ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
