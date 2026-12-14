@@ -47,8 +47,13 @@ fun TelaPonto(aoVoltar: () -> Unit) {
     fun mudarSoNoWifi(ligado: Boolean) {
         soNoWifi = ligado
         prefs.entradaSoNoWifi = ligado
-        // Desligou com a entrada esperando: avisa agora, para não perder o ponto.
-        if (!ligado && prefs.esperandoWifi) EsperaWifi.disparar(context)
+        if (ligado) {
+            EsperaWifi.registrar(context)
+        } else {
+            // Desligou com a entrada esperando: avisa agora, para não perder o ponto.
+            if (prefs.esperandoWifi) EsperaWifi.disparar(context)
+            EsperaWifi.desligar(context)
+        }
     }
 
     val pendente = remember(voltas) { ServicoLembrete.CHAVE_PONTO in prefs.fila() }
@@ -118,7 +123,7 @@ fun TelaPonto(aoVoltar: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    "Na entrada, só avisar quando eu conectar no Wi-Fi da empresa.",
+                    "Tocar a entrada quando eu conectar no Wi-Fi da empresa.",
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.weight(1f),
                 )
@@ -131,7 +136,7 @@ fun TelaPonto(aoVoltar: () -> Unit) {
                     modifier = Modifier.padding(top = 4.dp),
                 )
                 Text(
-                    "Fora dele, a entrada espera em silêncio, com uma notificação que tem o botão \"Tocar agora\".",
+                    "Conectou nele de manhã, a entrada toca na hora, uma vez por dia. Se até 10 minutos depois da entrada você não conectar, toca mesmo assim.",
                     style = MaterialTheme.typography.bodySmall,
                 )
                 OutlinedButton(
@@ -146,6 +151,7 @@ fun TelaPonto(aoVoltar: () -> Unit) {
                         } else {
                             prefs.wifiEmpresa = atual
                             wifiEmpresa = atual
+                            EsperaWifi.registrar(context)
                         }
                     },
                     modifier = Modifier.padding(top = 8.dp),

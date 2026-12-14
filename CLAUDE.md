@@ -35,10 +35,12 @@
   (digitando o texto, ignorando maiúsculas e acentos, ou 15 s num app ou link no navegador).
   Lembrete de uma vez só é apagado da lista quando resolvido (`Aviso.resolver`). Data com atalhos
   Hoje, Amanhã e Outra data.
-- Entrada só no Wi-Fi da empresa (`alarme/EsperaWifi.kt`): fora do Wi-Fi escolhido, a entrada espera
-  em silêncio (notificação com "Tocar agora") e aparece quando o Android avisa que um Wi-Fi conectou
-  (registerNetworkCallback com PendingIntent). A espera acaba no horário seguinte do ponto. Precisa
-  de localização "o tempo todo" para ler o nome do Wi-Fi. Sem toque de reserva, a pedido do Fernando.
+- Entrada pelo Wi-Fi da empresa (`alarme/EsperaWifi.kt`, janela em `dados/JanelaEntrada.kt`): com a
+  opção ligada, o Android avisa a cada Wi-Fi conectado (registerNetworkCallback com PendingIntent,
+  sempre registrado). No Wi-Fi da empresa, em dia de ponto, de 3 h antes da entrada até a saída
+  para o almoço, a entrada toca na hora, uma vez por dia (`Preferencias.ultimaEntrada`). No horário
+  da entrada sem Wi-Fi: notificação de espera com "Tocar agora" e reserva que toca 10 min depois.
+  Precisa de localização "o tempo todo" para ler o nome do Wi-Fi.
 - `alarme/`: AlarmManager exato. Ponto usa códigos 0 a 3, lembretes 1000 + id. Reagenda ao
   disparar, no boot, ao atualizar o app e ao mudar a hora.
 - Fila de avisos pendentes em `Preferencias.fila()` ("ponto" ou "l<id>"), um por vez.
