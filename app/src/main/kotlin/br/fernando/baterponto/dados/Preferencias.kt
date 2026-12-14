@@ -2,6 +2,7 @@ package br.fernando.baterponto.dados
 
 import android.content.Context
 import java.time.DayOfWeek
+import java.time.LocalDate
 import java.time.LocalTime
 
 /** Tudo o que o app guarda, num SharedPreferences só. */
@@ -44,6 +45,13 @@ class Preferencias(context: Context) {
     var wifiEmpresa: String?
         get() = prefs.getString("wifi_empresa", null)
         set(valor) = prefs.edit().putString("wifi_empresa", valor).apply()
+
+    /** Último dia em que a entrada tocou pelo Wi-Fi (ou pela reserva), para tocar uma vez por dia. */
+    var ultimaEntrada: LocalDate?
+        get() = prefs.getString("ultima_entrada", null)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        set(valor) {
+            prefs.edit().putString("ultima_entrada", valor?.toString()).commit()
+        }
 
     /** A entrada disparou fora do Wi-Fi e está esperando conectar. */
     var esperandoWifi: Boolean

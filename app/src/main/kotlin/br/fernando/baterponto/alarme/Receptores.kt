@@ -13,16 +13,20 @@ class ReceptorDeAlarme : BroadcastReceiver() {
         val prefs = Preferencias(context)
         val indice = intent.getIntExtra(Alarmes.EXTRA_INDICE, -1)
         val idLembrete = intent.getIntExtra(Alarmes.EXTRA_LEMBRETE, -1)
+        if (intent.getBooleanExtra(EsperaWifi.EXTRA_RESERVA, false)) {
+            EsperaWifi.naHoraDaReserva(context)
+            return
+        }
         val chave = when {
             indice >= 0 -> {
                 Alarmes.agendarPonto(context, indice)
-                if (indice == 0 && EsperaWifi.deveEsperar(context)) {
-                    // Entrada fora do Wi-Fi da empresa: espera conectar.
-                    EsperaWifi.comecar(context)
+                if (indice == 0 && EsperaWifi.ativa(context)) {
+                    // Entrada pelo Wi-Fi: toca se já está nele, senão espera (com reserva).
+                    EsperaWifi.naHoraDaEntrada(context)
                     return
                 }
                 // Chegou o próximo horário e a entrada ainda esperava: deixa de esperar.
-                if (prefs.esperandoWifi) EsperaWifi.terminar(context)
+                if (prefs.esperandoWifi) EsperaWifi.encerrarEspera(context)
                 ServicoLembrete.CHAVE_PONTO
             }
             idLembrete > 0 -> {
@@ -50,7 +54,7 @@ class ReceptorDeAlarme : BroadcastReceiver() {
 class ReceptorDeSistema : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         Alarmes.agendarTodos(context)
-        if (Preferencias(context).esperandoWifi) EsperaWifi.registrar(context)
+        EsperaWifi.registrar(context)
         if (Preferencias(context).fila().isNotEmpty()) ServicoLembrete.iniciar(context)
     }
 }

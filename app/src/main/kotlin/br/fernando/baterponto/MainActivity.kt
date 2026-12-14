@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import br.fernando.baterponto.alarme.Alarmes
+import br.fernando.baterponto.alarme.EsperaWifi
 import br.fernando.baterponto.dados.Preferencias
 import br.fernando.baterponto.lembrete.Apps
 import br.fernando.baterponto.lembrete.ServicoLembrete
@@ -32,6 +33,8 @@ class MainActivity : ComponentActivity() {
             }
         }
         Alarmes.agendarTodos(this)
+        // O pedido de aviso do Wi-Fi some se o app for forçado a parar; renova sempre que abre.
+        EsperaWifi.registrar(this)
         if (prefs.fila().isNotEmpty()) ServicoLembrete.iniciar(this)
         setContent { TemaBaterPonto { Navegacao() } }
     }
