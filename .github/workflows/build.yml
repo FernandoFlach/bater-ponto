@@ -2,8 +2,8 @@ name: Build
 
 # Todo push na main compila o APK de release assinado. PR para a main também compila,
 # mas não publica. Mudança só de documentação não compila.
-# A versão de PC (desktop/ e extensao-chrome/) é empacotada no Windows só quando mudou,
-# ou pelo botão "Run workflow", e vai como .zip no Release da versão atual.
+# A versão de PC (desktop/ e extensao-chrome/) só é compilada quando o Fernando pede,
+# pelo botão "Run workflow", e vai como .zip no Release da versão atual.
 on:
   push:
     branches: [main]
@@ -50,7 +50,7 @@ jobs:
       - name: Compilar e testar
         run: |
           chmod +x gradlew
-          ./gradlew :app:assembleRelease :app:test :desktop:compileKotlin --no-daemon
+          ./gradlew :app:assembleRelease :app:test --no-daemon
 
       - name: Versão
         id: versao
@@ -85,36 +85,21 @@ jobs:
 
   pc:
     needs: apk
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: windows-latest
     defaults:
       run:
         shell: bash
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 2
-
-      # O Windows conta em dobro nos minutos do GitHub: só empacota se o PC mudou.
-      - name: Mudou o PC?
-        id: mudou
-        run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || \
-             git diff --name-only HEAD~1 HEAD | grep -qE '^(desktop/|extensao-chrome/|app/src/comum/)'; then
-            echo "sim=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "sim=false" >> "$GITHUB_OUTPUT"
-          fi
 
       - uses: actions/setup-java@v4
-        if: steps.mudou.outputs.sim == 'true'
         with:
           distribution: temurin
           java-version: "17"
           cache: gradle
 
       - name: Empacotar
-        if: steps.mudou.outputs.sim == 'true'
         run: |
           ./gradlew :desktop:createDistributable --no-daemon
           mkdir pacote
@@ -124,14 +109,12 @@ jobs:
           7z a -tzip "$GITHUB_WORKSPACE/bater-ponto-pc-windows.zip" BaterPonto extensao-chrome > /dev/null
 
       - uses: actions/upload-artifact@v4
-        if: steps.mudou.outputs.sim == 'true'
         with:
           name: bater-ponto-pc-windows
           path: bater-ponto-pc-windows.zip
           retention-days: 14
 
       - name: Anexar ao release
-        if: steps.mudou.outputs.sim == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

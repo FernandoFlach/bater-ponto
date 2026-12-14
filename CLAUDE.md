@@ -6,6 +6,8 @@
 - Nunca usar travessão (traço longo ou médio) em lugar nenhum: respostas, textos do app, código, commits.
 - Regra fixa: toda mudança pedida é compilada e juntada na main (PR + squash merge),
   a menos que ele diga para não compilar.
+- "Compilar" é só o app do celular. A versão de PC nunca é compilada nem empacotada sem ele
+  pedir explicitamente (o job `pc` só roda pelo "Run workflow").
 - Nunca escrever senha nem keystore no chat nem em arquivo commitado.
 
 ## Projeto
@@ -52,7 +54,6 @@
   o Windows (.vbs na pasta Inicializar), tela inteira amarela sempre por cima. Fecha digitando o
   texto ou ficando 15 s num site: a extensão do Chrome (`extensao-chrome/`) manda a URL da aba ativa
   para `127.0.0.1:47823/aba` (cabeçalho X-Bater-Ponto). Comparação de link em `app/src/comum`
-  (`Links.kt`), que o app e o PC compilam juntos. O job `pc` do workflow empacota no Windows só se
-  `desktop/`, `extensao-chrome/` ou `app/src/comum/` mudaram, e anexa `bater-ponto-pc-windows.zip`
-  ao Release. Próxima etapa combinada: criar lembrete do PC pelo celular (precisa de um servidor).
+  (`Links.kt`), que o app e o PC compilam juntos. O job `pc` do workflow só roda pelo "Run workflow"
+  (quando o Fernando pede) e anexa `bater-ponto-pc-windows.zip` ao Release. Próxima etapa combinada: criar lembrete do PC pelo celular (precisa de um servidor).
 - Celular do Fernando: Motorola Edge 60 Pro.
